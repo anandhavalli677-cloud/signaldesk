@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>SignalDesk · Alert triage</title>
+  <style>/* STYLE */</style>
+</head>
+<body>
+  <header>
+    <div class="wrap top">
+      <div class="brand">
+        <svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32" fill="none">
+          <path d="M16 2 29 8v8q-1 9-13 15Q4 25 3 16V8Z" fill="#52e2c2"/>
+          <path d="M7 16h5l3-7 3 13 3-6h4" stroke="#102137" stroke-width="2.3" stroke-linejoin="round"/>
+        </svg>SignalDesk
+      </div>
+      <div class="local">Offline report</div>
+      <button id="download">
+        <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M10 2v10M6 8l4 4 4-4M3 12v5h14v-5"/></svg>
+        Export JSON
+      </button>
+    </div>
+  </header>
+  <main class="wrap">
+    <noscript>Enable JavaScript to explore this local report, or open report.json.</noscript>
+    <div class="intro">
+      <div><h1>Alert triage</h1><p id="period"></p></div>
+      <span id="source"></span>
+    </div>
+    <div class="overview card">
+      <div class="metric"><span>Events</span><strong id="events"></strong></div>
+      <div class="metric"><span><i class="high"></i>High priority</span><strong id="high"></strong></div>
+      <div class="metric"><span><i class="medium"></i>Medium priority</span><strong id="medium"></strong></div>
+      <div class="chart"><div class="charttitle">Event volume <small id="interval"></small></div>
+        <div id="bars"></div><div class="axis"><span id="start"></span><span id="end"></span></div>
+      </div>
+    </div>
+    <details id="quality" hidden><summary id="quality-text"></summary><ul id="issues"></ul></details>
+    <div class="work">
+      <section class="card">
+        <div class="toolbar">
+          <div class="tabs">
+            <button id="alert-tab" aria-pressed="true">Alert queue <span id="count"></span></button>
+            <button id="log-tab" aria-pressed="false">Event log</button>
+          </div>
+          <button id="clear" hidden aria-label="Clear related event filter"></button>
+          <div class="filters">
+            <label class="search">
+              <svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.6"/><path d="m13 13 4 4"/></svg>
+              <input type="search" id="search" placeholder="Search by actor, host or rule" aria-label="Search records">
+            </label>
+            <select id="priority" aria-label="Priority">
+              <option value="">All priorities</option><option value="high">High</option><option value="medium">Medium</option>
+            </select>
+          </div>
+        </div>
+        <div id="columns" class="row headings"></div>
+        <div id="records"></div>
+        <div class="pager"><span id="range" aria-live="polite"></span>
+          <button id="prev">Previous</button><button id="next">Next</button>
+        </div>
+      </section>
+      <section class="card detail" id="detail" aria-label="Selected record" aria-live="polite"></section>
+    </div>
+    <footer><span id="hash"></span><span>All times in UTC</span></footer>
+  </main>
+  <script type="application/json" id="data"><!-- DATA --></script>
+  <script>/* APP */</script>
+</body>
+</html>

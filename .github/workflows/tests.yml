@@ -1,0 +1,25 @@
+name: Tests
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Run unit and CLI tests
+        run: python3 -m unittest discover -v
+      - name: Reproduce both sample reports
+        run: |
+          python3 -m signaldesk
+          python3 -m signaldesk samples/windows.xml --out reports/windows
+          cmp reports/report.html demo/shift.html
+          cmp reports/windows/report.html demo/windows.html
+      - name: Check filters and evidence in Chrome
+        run: python3 tests/browser_smoke.py

@@ -141,4 +141,29 @@ def analyze_windows(raw: bytes) -> dict:
     report["issues"].extend(issues)
     report["issues"].sort(key=lambda issue: issue["line"])
     report.update(ignored=ignored, windows=windows)
+    report["access_review"] = _membership_history(report["events"])
     return report
+
+
+def _membership_history(events: list[dict]) -> dict:
+    """Link each local admin grant to its observed end, if present in this export.
+
+    Only a direct removal or deletion closes an observation. A second grant
+    makes the earlier interval uncertain. Never assume the account still has
+    permissions just because the export ended.
+    """
+    open_grants = {}
+    history = {}
+    for event in events:
+        key = (event["host"], event["actor"])
+        action = event["action"]
+        if action == "role.granted":
+            open_grants[key] = event["id"]
+            history[event["id"]] = {"status": "No removal observed", "end_id": None}
+        elif action == "account.created":
+            open_grants.pop(key, None)
+        elif action in {"role.revoked", "account.deleted"} and key in open_grants:
+            grant_id = open_grants.pop(key)
+            status = "Membership removed" if action == "role.revoked" else "Account deleted"
+            history[grant_id] = {"status": status, "end_id": event["id"]}
+    return history

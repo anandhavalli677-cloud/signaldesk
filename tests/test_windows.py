@@ -90,6 +90,18 @@ class WindowsTests(unittest.TestCase):
         self.assertEqual(len(report["windows"]), 2)
         self.assertEqual(report["duplicates"], 0)
 
+    def test_grant_followup_is_scoped_and_preserves_uncertainty(self):
+        report = analyze_windows(batch(
+            event(4732, 1), event(4733, 2, host="other"), event(4733, 3),
+            event(4732, 4), event(4726, 5), event(4732, 6),
+            event(4733, 7, sid=OPERATOR),
+        ))
+        ids = [e["id"] for e in report["events"]]
+        review = report["access_review"]
+        self.assertEqual(review[ids[0]], {"status": "Membership removed", "end_id": ids[2]})
+        self.assertEqual(review[ids[3]], {"status": "Account deleted", "end_id": ids[4]})
+        self.assertEqual(review[ids[5]], {"status": "No removal observed", "end_id": None})
+
     def test_invalid_xml_and_declarations(self):
         for text in ["<Event", "<Unrelated/>", '<!DOCTYPE Events><Events/>',
                      '<!DOCTYPE Events [<!ENTITY note "text">]><Events>&note;</Events>']:
