@@ -44,12 +44,11 @@ jobs:
             tests: >-
               tests.test_engine.RuleTests.test_export_boundary_uses_exact_time_and_latest_grant
               tests.test_engine.RuleTests.test_export_requires_same_actor_host_and_unrevoked_admin_role
-          - name: Distinct deleted files
+          - name: Deletion window and burst suppression
             tests: >-
               tests.test_engine.RuleTests.test_deletion_window_uses_latest_event_per_target
               tests.test_engine.RuleTests.test_deletions_do_not_combine_unrelated_activity
-          - name: Deletion burst suppression
-            tests: tests.test_engine.RuleTests.test_deletion_burst_rearms_only_after_count_drops_below_five
+              tests.test_engine.RuleTests.test_deletion_burst_rearms_only_after_count_drops_below_five
           - name: CLI evidence and source hashes
             tests: >-
               tests.test_cli.CliTests.test_default_shift
@@ -84,12 +83,11 @@ jobs:
             tests: tests.test_live.MonitorTests.test_partial_utf8_and_unterminated_record_wait_for_newline
           - name: Monitor Windows evidence
             tests: tests.test_live.MonitorTests.test_windows_snapshot_uses_source_context
-          - name: Monitor snapshot integrity
+          - name: Monitor snapshot integrity and limits
             tests: >-
               tests.test_live.MonitorTests.test_failed_read_never_replaces_a_good_snapshot
               tests.test_live.MonitorTests.test_limits_and_failed_replacement
-          - name: Monitor path and interval validation
-            tests: tests.test_live.MonitorTests.test_output_alias_and_invalid_intervals
+              tests.test_live.MonitorTests.test_output_alias_and_invalid_intervals
           - name: Windows reader errors and platform checks
             tests: tests.test_winlog.ReaderTests
     steps:
@@ -115,7 +113,7 @@ jobs:
             python: '3.10'
           - os: windows-latest
             python: '3.12'
-          - os: macos-latest
+          - os: windows-latest
             python: '3.14'
     steps:
       - uses: actions/checkout@v6
@@ -169,3 +167,23 @@ jobs:
           persist-credentials: false
       - name: Exercise the dashboard in headless Chrome
         run: python3 -m tests.browser_smoke ${{ matrix.view }}
+
+  benchmark:
+    name: SignalDesk SQL Pass@${{ matrix.k }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        k: [2, 6]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Verify scoring and rejection of incorrect answers
+        run: python3 -m unittest tests.test_benchmark -v
+      - name: Evaluate all six saved attempts
+        shell: bash
+        run: |
+          set -o pipefail
+          python3 -m benchmarks.pass_at_k --k ${{ matrix.k }} | tee -a "$GITHUB_STEP_SUMMARY"

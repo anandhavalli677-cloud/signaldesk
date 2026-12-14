@@ -92,3 +92,7 @@ Each run writes `report.html` and `report.json` in the selected directory, repla
 ## Scope and privacy
 
 The included records are synthetic. Real exports and reports can contain account names, host names and filenames. Keep them private. Processing happens locally in memory, so use bounded exports. A missing removal record leaves current access unknown. Check permissions with the system owner before drawing conclusions. SignalDesk makes no account or permission changes.
+
+## SQL benchmark
+
+[Pass@2 and Pass@6](benchmarks/README.md) evaluate six saved AI-generated SQL answers against the new-admin rule. Each answer runs on 11 labelled cases and 40 reproducible event streams. See the task, original answers and scoring limits in the benchmark guide.
