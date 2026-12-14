@@ -15,14 +15,16 @@ jobs:
           persist-credentials: false
       - name: Run unit and CLI tests
         run: python3 -m unittest discover -v
-      - name: Reproduce both sample reports
+      - name: Reproduce the sample reports and replay
         run: |
           python3 -m signaldesk
           python3 -m signaldesk samples/windows.xml --out reports/windows
           cmp reports/report.html demo/shift.html
           cmp reports/windows/report.html demo/windows.html
+          python3 tools/build_replay.py
+          git diff --exit-code -- demo/replay.html
       - name: Check filters and evidence in Chrome
-        run: python3 tests/browser_smoke.py
+        run: python3 -m tests.browser_smoke
 
   windows:
     runs-on: windows-latest

@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>SignalDesk · Temporary access investigation</title>
+<style>
+:root { --navy:#11263f; --teal:#027465; --muted:#506780; --line:#dae4ed; --mint:#55e0c0 }
+* { box-sizing:border-box }
+body { margin:0; font:15px/1.5 'Segoe UI',Arial,sans-serif; background:#f3f6fa; color:var(--navy) }
+.wrap { max-width:1150px; width:93%; margin:auto }
+header { background:var(--navy); color:white }
+header .wrap,nav,.bar,.title,.brand,.buttons { display:flex; align-items:center; justify-content:space-between; gap:10px }
+header .wrap { height:66px }
+.brand { font-size:21px; font-weight:bold; letter-spacing:-.6px }
+.tag { color:var(--mint); font-size:13px; font-weight:bold; border:1px solid #41767a; padding:5px 10px; border-radius:6px }
+h1,h2,p { margin:0 }
+.title { margin:27px 0 20px; flex-wrap:wrap }
+h1 { font-size:clamp(23px,3vw,32px); line-height:1.2; letter-spacing:-1px; margin-bottom:6px }
+h2 { font-size:18px; letter-spacing:-.3px }
+p,small { color:var(--muted) }
+code,time { font:13px Consolas,monospace }
+nav,section { border-radius:13px; border:1px solid var(--line); background:white; overflow:hidden }
+nav { padding:14px 19px; margin-bottom:18px; gap:19px }
+button { color:inherit; border:1px solid #cbd8e3; border-radius:7px; padding:9px 15px; background:white; font-weight:bold; cursor:pointer }
+button:hover { background:#eaf5f5 }
+button:focus-visible { outline:3px solid #2692b6; outline-offset:2px }
+button:disabled { opacity:.45; cursor:default }
+#toggle { width:88px; color:white; background:var(--teal); border-color:var(--teal) }
+#toggle:hover { background:#00594f }
+#position { font-size:14px; font-variant-numeric:tabular-nums }
+.track { display:flex; flex:1; gap:4px }
+.track span { background:#e3ebf1; border-radius:4px; flex:1; height:7px }
+.track .filled { background:#0d9a85 }
+.grid { display:grid; grid-template-columns:1.3fr 1fr; gap:18px; align-items:start }
+.bar { padding:16px 20px; border-bottom:1px solid var(--line) }
+#timeline { list-style:none; padding:0; margin:0 }
+#timeline li { display:grid; grid-template-columns:54px minmax(0,1fr) auto; gap:10px; align-items:center; padding:11px 20px; min-height:68px }
+#timeline li + li { border-top:1px solid #e8eef3 }
+#timeline [aria-current] { background:#eaf9f4; box-shadow:inset 4px 0 var(--teal) }
+#timeline small { display:block; font-size:12px }
+.chip { font-size:11px; color:var(--teal); font-weight:bold; border-radius:5px; padding:4px 7px }
+.raised { background:#ffebee; color:#a5263c }
+.skipped { background:#e7edf4; color:#4b617a }
+.summary { background:var(--navy); color:white; padding:22px }
+.summary h2 { font-size:24px; margin:6px 0 16px }
+.eyebrow { font-size:12px; letter-spacing:1px; font-weight:bold; color:var(--teal); text-transform:uppercase }
+.summary .eyebrow { color:var(--mint) }
+dl { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; margin:0; border-top:1px solid #3c5068; padding-top:15px }
+dt { font-size:12px; color:#c6d5e4 }
+dd { margin:2px 0 0; font-size:20px; font-weight:bold; font-variant-numeric:tabular-nums }
+.notes { padding:22px }
+.notes h2 { margin:6px 0 7px; font-size:20px }
+.notes p { line-height:1.55 }
+#rules { font:13px/1.55 Consolas,monospace; margin-top:14px; color:var(--teal) }
+footer { padding:15px 0 25px; color:var(--muted); font-size:13px }
+@media(max-width:800px) {
+  .grid { grid-template-columns:1fr }
+  .grid section:last-child { grid-row:1 }
+  nav { flex-wrap:wrap; gap:10px; padding:12px }
+  .buttons { width:100%; justify-content:start }
+  nav small { display:none }
+  .summary,.notes { padding:15px }
+  .summary h2 { font-size:21px }
+  #timeline li { padding:10px 12px; gap:5px; grid-template-columns:46px 1fr auto }
+}
+@media(max-width:430px) { .brand { font-size:18px } .tag { font-size:11px } body { font-size:14px } .buttons { gap:5px } }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand"><svg width="31" height="31" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+    <path d="M16 2 29 8v8q-1 9-13 15Q4 25 3 16V8Z" fill="#52e2c2"/>
+    <path d="M7 16h5l3-7 3 13 3-6h4" stroke="#102137" stroke-width="2.3" stroke-linejoin="round"/>
+  </svg>SignalDesk</div>
+  <span class="tag">Synthetic replay</span>
+</div></header>
+<main class="wrap">
+  <noscript>Enable JavaScript to play this local demonstration.</noscript>
+  <div class="title"><div>
+    <h1>Was temporary admin access removed?</h1>
+    <p>Follow a support account through six Windows Security records.</p>
+  </div><code id="day"></code></div>
+  <nav aria-label="Replay controls">
+    <div class="buttons">
+      <button id="toggle">Pause</button><button id="next">Next</button><button id="restart">Restart</button>
+    </div>
+    <b id="position"></b><div class="track" id="track" aria-hidden="true"></div><small>3 seconds per record</small>
+  </nav>
+  <div class="grid">
+    <section>
+      <div class="bar"><h2>Event timeline</h2><span><b id="alerts">0</b> alerts</span></div>
+      <ol id="timeline"></ol>
+    </section>
+    <section aria-live="polite">
+      <div class="summary">
+        <div id="account" class="eyebrow"></div>
+        <h2 id="status"></h2>
+        <dl>
+          <div><dt>Granted</dt><dd id="granted"></dd></div>
+          <div><dt>Removed</dt><dd id="removed"></dd></div>
+          <div><dt>Duration</dt><dd id="duration"></dd></div>
+        </dl>
+      </div>
+      <div class="notes">
+        <div class="eyebrow" id="record"></div>
+        <h2 id="finding"></h2>
+        <p id="note"></p>
+        <div id="rules"></div>
+      </div>
+    </section>
+  </div>
+  <footer>Offline demonstration · The Python rules evaluate each new record in sequence. No connection to a live computer.</footer>
+</main>
+<script id="data" type="application/json">{"account":"temp-support","date":"2026-06-17","frames":[{"record":"8201","title":"Account created","operator":"neha","host":"FIN-07","time":"09:00","event":"4720","status":"Account created","alerts":0,"ignored":false,"new":[]},{"record":"8205","title":"Added to Users","operator":"neha","host":"FIN-07","time":"09:01","event":"4732","status":"Account created","alerts":0,"ignored":true,"new":[]},{"record":"8214","title":"Admin granted","operator":"ravi","host":"FIN-07","time":"09:04","event":"4732","status":"Admin granted","alerts":2,"ignored":false,"new":["SD102","SD106"],"granted":"09:04","delay":4},{"record":"8259","title":"Admin removed","operator":"ravi","host":"FIN-07","time":"09:19","event":"4733","status":"Admin removed","alerts":2,"ignored":false,"new":[],"granted":"09:04","delay":4,"removed":"09:19","duration":15},{"record":"8271","title":"Account deleted","operator":"neha","host":"FIN-07","time":"09:23","event":"4726","status":"Account deleted","alerts":2,"ignored":false,"new":[],"granted":"09:04","delay":4,"removed":"09:19","duration":15},{"record":"318","title":"Security log cleared","operator":"kai","host":"OPS-03","time":"09:28","event":"1102","status":"Account deleted","alerts":3,"ignored":false,"new":["SD105"],"granted":"09:04","delay":4,"removed":"09:19","duration":15}]}</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const {account, date, frames} = JSON.parse($('data').textContent);
+const first = frames[0];
+const last = frames.length - 1;
+let index = 0, timer = null;
+$('day').textContent = date + ' · UTC';
+$('account').textContent = first.host + ' / ' + account;
+
+function element(tag, text, cls) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  if (cls) el.className = cls;
+  return el;
+}
+
+function explain(f) {
+  switch (f.record) {
+    case '8201': return ['Start an account timeline',
+      first.operator + ' created ' + account + '. Watch for a change in the account’s permissions on this computer.'];
+    case '8205': return ['Routine group membership',
+      'The Users group does not grant local administrator rights. SignalDesk excludes this record from the admin rules.'];
+    case '8214': return ['Two alerts, one grant',
+      f.operator + ' granted admin rights ' + f.delay + ' minutes after creation. The rules match the same computer and recipient ID even though the operators differ. Check the support ticket.'];
+    case '8259': return ['Removal confirmed',
+      f.operator + ' removed the account from Administrators after ' + f.duration + ' minutes. The alerts remain available for review.'];
+    case '8271': return ['Check the approval',
+      f.operator + ' deleted the account. Review activity between ' + f.granted + ' and ' + f.removed + ' UTC before closing the ticket.'];
+    case '318': return ['Separate case on ' + f.host,
+      f.operator + ' cleared the Security log on another computer. Investigate that change independently. The grant on ' + first.host + ' lasted ' + f.duration + ' minutes.'];
+  }
+}
+
+function draw() {
+  const f = frames[index];
+  $('position').textContent = (index + 1) + ' of ' + frames.length;
+  $('toggle').textContent = timer ? 'Pause' : index === last ? 'Replay' : 'Play';
+  $('next').disabled = index === last;
+  $('alerts').textContent = f.alerts;
+  $('status').textContent = f.status;
+  $('granted').textContent = f.granted || '—';
+  $('removed').textContent = f.removed || '—';
+  $('duration').textContent = f.duration == null ? '—' : f.duration + ' min';
+  $('record').textContent = 'Record #' + f.record + ' · Event ' + f.event;
+  const [title, note] = explain(f);
+  $('finding').textContent = title;
+  $('note').textContent = note;
+  $('rules').textContent = f.new.length ? 'Triggered ' + f.new.join(' + ') : '';
+  $('track').replaceChildren();
+  $('timeline').replaceChildren();
+  frames.forEach((item, i) => {
+    $('track').append(element('span', '', i <= index ? 'filled' : ''));
+    if (i > index) return;
+    const row = element('li', '');
+    if (i === index) row.setAttribute('aria-current', 'step');
+    const action = element('div', '');
+    action.append(element('b', item.title),
+      element('small', item.host + ' · ' + item.operator + ' · #' + item.record));
+    row.append(element('time', item.time), action);
+    if (item.ignored) row.append(element('span', 'Ignored', 'chip skipped'));
+    if (item.new.length) row.append(element('span', '+' + item.new.length + (item.new.length === 1 ? ' alert' : ' alerts'), 'chip raised'));
+    $('timeline').append(row);
+  });
+}
+
+function jump(to, play) {
+  clearTimeout(timer);
+  index = to;
+  timer = play && index < last ? setTimeout(() => jump(index + 1, true), 3000) : null;
+  draw();
+}
+
+$('toggle').onclick = () => jump(index === last ? 0 : index, !timer);
+$('next').onclick = () => jump(Math.min(index + 1, last), false);
+$('restart').onclick = () => jump(0, false);
+jump(0, true);
+</script>
+</body>
+</html>

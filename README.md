@@ -2,9 +2,21 @@
 
 [![Tests](https://github.com/anandhavalli677-cloud/signaldesk/actions/workflows/tests.yml/badge.svg)](https://github.com/anandhavalli677-cloud/signaldesk/actions/workflows/tests.yml) · Python 3.10+ · Standard library · Offline HTML and JSON
 
-**Which new Windows accounts received local administrator access, and was it removed?** SignalDesk reads exported Security events, matches the affected account across records and shows the evidence for each alert. An analyst can check temporary access against the support ticket without uploading company logs.
+**Which new Windows accounts received local administrator access, and was it removed?** SignalDesk monitors the local Windows Security log or a growing JSON Lines file, connects related events and produces a searchable evidence timeline. Analysts can check a temporary access request without uploading company logs.
 
-[Try the public investigation](docs/challenge.md) · [Download the project ZIP](https://github.com/anandhavalli677-cloud/signaldesk/archive/refs/heads/main.zip) · [Read the worked case](docs/windows.md)
+[Live monitoring guide](docs/live.md) · [Investigation challenge](docs/challenge.md) · [Worked case](docs/windows.md)
+
+## Start here
+
+Choose **Code → Download ZIP**, extract the project and open **demo/replay.html** in a browser. In 15 seconds you can watch an account receive and lose admin access. The replay uses synthetic events and requires no installation.
+
+For live Windows monitoring, run the following command in PowerShell from the extracted folder on an authorised computer with Python 3.10+ and permission to read the Security log.
+
+```powershell
+py -m signaldesk.live --windows
+```
+
+Open **reports/live.html** after the first check. The monitor polls every five seconds by default. The report pauses while you review evidence. Press Ctrl+C in the terminal to stop collection. The [guide](docs/live.md) also includes a cross-platform exercise that appends new events while the monitor runs.
 
 ## A four-minute change on FIN-07
 
@@ -20,9 +32,9 @@ The sample tracks a temporary support account. Two different people made the cha
 
 The report links the creation and grant by **computer and recipient security identifier (SID)**. It also preserves the individual operators and source record numbers. A separate log clear on OPS-03 stays in its own timeline.
 
-## Try it in a minute
+## Explore a complete snapshot
 
-1. Download and extract the ZIP. Double-click **demo/windows.html** to explore the report without installing anything.
+1. Double-click **demo/windows.html** to explore the report without installing anything.
 2. Select **New account granted admin access**. Compare records 8201 and 8214 in the evidence panel.
 3. Select **View related events** to find the removal and deletion. Decide whether the evidence is enough to close the ticket.
 
@@ -75,7 +87,7 @@ Each run writes `report.html` and `report.json` in the selected directory, repla
 | 1 | At least one alert met the requested `--fail-on high` or `--fail-on medium` threshold |
 | 2 | Input or output error, invalid arguments, or no usable events |
 
-[GitHub Actions](https://github.com/anandhavalli677-cloud/signaldesk/actions/workflows/tests.yml) runs the tests, regenerates both demos and checks the dashboard controls in Chrome.
+[GitHub Actions](https://github.com/anandhavalli677-cloud/signaldesk/actions/workflows/tests.yml) runs the tests, rebuilds the reports and replay, checks controls in Chrome and exercises the PowerShell reader with a synthetic source on Windows.
 
 ## Scope and privacy
 

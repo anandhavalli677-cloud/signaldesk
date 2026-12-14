@@ -1,12 +1,37 @@
 """Run the two bundled demo reports in headless Chrome with no test libraries."""
 
+import json
 import shutil
 import subprocess
 import tempfile
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CHECKS = {
+    "replay": """
+      $('restart').click();
+      check($('position').textContent === '1 of 6');
+      $('next').click();
+      check($('alerts').textContent === '0');
+      $('next').click();
+      check($('alerts').textContent === '2');
+      check($('status').textContent === 'Admin granted');
+      $('next').click();
+      check($('duration').textContent === '15 min');
+      $('next').click();
+      $('next').click();
+      check($('alerts').textContent === '3');
+      check($('finding').textContent.includes('OPS-03'));
+      check($('next').disabled);
+    """,
+    "live": """
+      check($('monitor').textContent.includes('Auto-refresh'));
+      check($('monitor').textContent.includes('6 new alerts'));
+      $('search').dispatchEvent(new Event('input', {bubbles: true}));
+      check($('monitor').textContent.includes('Refresh paused'));
+      check(document.querySelector('#monitor button').textContent === 'Resume');
+    """,
     "windows": """
       check($('records').children.length === 3);
       check($('detail').textContent.includes('8214'));
@@ -41,7 +66,18 @@ def run():
         raise SystemExit("Install Chrome or Chromium for this optional check.")
     with tempfile.TemporaryDirectory() as temp:
         for name, checks in CHECKS.items():
-            page = (ROOT / "demo" / f"{name}.html").read_text(encoding="utf-8")
+            if name == "live":
+                # Use the sample report with a fresh clock and an active refresh timer.
+                from signaldesk.report import render_html
+                data = json.loads((ROOT / "reports/report.json").read_text(encoding="utf-8"))
+                data["monitor"] = {
+                    "checked": datetime.now(timezone.utc).isoformat(),
+                    "state": "watching", "interval": 60,
+                    "new_alerts": [a["id"] for a in data["alerts"]],
+                }
+                page = render_html(data)
+            else:
+                page = (ROOT / "demo" / f"{name}.html").read_text(encoding="utf-8")
             script = """
               <script>
               function check(condition) {
