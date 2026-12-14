@@ -32,3 +32,29 @@ At 09:28, record 318 ([1102][clear]) identifies `kai` under `UserData/LogFileCle
 [delete]: https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4726
 [clear]: https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-1102
 [sids]: https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/understand-security-identifiers
+
+## Use an authorised Windows export
+
+From the project root in PowerShell, the following example reads matching local Security events from the past seven days. Use an account already allowed to read those events. If the query returns no records or access is denied, use the synthetic sample or request an export from the system owner.
+
+```powershell
+$filter = @{
+    LogName = 'Security'
+    Id = 4720, 4726, 4732, 4733, 1102
+    StartTime = (Get-Date).AddDays(-7)
+}
+$events = Get-WinEvent -FilterHashtable $filter -Oldest -ErrorAction Stop
+$folder = Join-Path $env:LOCALAPPDATA ('SignalDesk-' + [guid]::NewGuid())
+New-Item -ItemType Directory -Path $folder | Out-Null
+$xmlPath = Join-Path $folder 'security.xml'
+$records = $events | ForEach-Object { $_.ToXml() }
+(@('<Events>') + @($records) + @('</Events>')) | Set-Content -LiteralPath $xmlPath -Encoding UTF8
+py -m signaldesk $xmlPath --out $folder
+if ($LASTEXITCODE -eq 0) { Start-Process (Join-Path $folder 'report.html') }
+```
+
+The [event query](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.diagnostics/get-winevent) and [XML conversion](https://learn.microsoft.com/en-us/dotnet/api/system.diagnostics.eventing.reader.eventrecord.toxml) read existing events. The example writes a new local folder for each run. Keep the input and reports private. They can contain account names, host names and security identifiers.
+
+You can also provide a saved XML document with one `Event` or an `Events` root. Use UTF-8 or UTF-16 with a byte order mark. Binary EVTX files need conversion to XML first. Unsupported event types and other local groups appear in the count of records outside scope. A rejection number refers to the position of an event in the export.
+
+**Limits.** This is a point-in-time review. Missing records, short retention or a grant outside the selected period can hide a sequence. A removal shows the end of that observed membership. It cannot establish the absence of access through another group. Domain-controller and endpoint records on different hosts are intentionally kept separate.
