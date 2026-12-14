@@ -1,40 +1,171 @@
 name: Tests
 
-on: [push, pull_request]
+# Test the proposed merge on each PR and the final commit on main.
+on:
+  pull_request:
+  push:
+    branches: [main]
 
 permissions:
   contents: read
 
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  audit:
+  behavior:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Input validation and privacy
+            tests: >-
+              tests.test_engine.InputTests.test_empty_input
+              tests.test_engine.InputTests.test_bad_rows_are_isolated_and_do_not_echo_raw_values
+          - name: UTC ordering and duplicate IDs
+            tests: >-
+              tests.test_engine.InputTests.test_deduplicate_before_sorting_and_convert_offsets
+              tests.test_engine.RuleTests.test_equal_time_follows_source_order
+          - name: Audit log changes
+            tests: >-
+              tests.test_engine.RuleTests.test_clear_is_distinct_from_disabling_logging
+              tests.test_engine.RuleTests.test_each_logging_change_has_one_alert_and_its_own_evidence
+          - name: New administrator time window
+            tests: >-
+              tests.test_engine.RuleTests.test_first_new_admin_grant_at_boundary_emits_both_rules
+              tests.test_engine.RuleTests.test_new_admin_requires_matching_account_host_and_time
+          - name: Account recreation
+            tests: tests.test_engine.RuleTests.test_account_lifecycle_resets_correlations
+          - name: Export after a grant
+            tests: >-
+              tests.test_engine.RuleTests.test_export_boundary_uses_exact_time_and_latest_grant
+              tests.test_engine.RuleTests.test_export_requires_same_actor_host_and_unrevoked_admin_role
+          - name: Distinct deleted files
+            tests: >-
+              tests.test_engine.RuleTests.test_deletion_window_uses_latest_event_per_target
+              tests.test_engine.RuleTests.test_deletions_do_not_combine_unrelated_activity
+          - name: Deletion burst suppression
+            tests: tests.test_engine.RuleTests.test_deletion_burst_rearms_only_after_count_drops_below_five
+          - name: CLI evidence and source hashes
+            tests: >-
+              tests.test_cli.CliTests.test_default_shift
+              tests.test_cli.CliTests.test_windows_sample_preserves_source_records
+          - name: CLI HTML escaping
+            tests: tests.test_cli.CliTests.test_mixed_input_deduplicated_and_escaped_once
+          - name: CLI input diagnostics
+            tests: >-
+              tests.test_cli.CliTests.test_no_valid_events_writes_diagnostics
+              tests.test_cli.CliTests.test_missing_or_malformed_xml
+          - name: CLI source file protection
+            tests: tests.test_cli.CliTests.test_input_cannot_be_its_own_output
+          - name: CLI alert thresholds
+            tests: tests.test_cli.CliTests.test_medium_only_trips_medium_threshold
+          - name: Windows account and host matching
+            tests: >-
+              tests.test_windows.WindowsTests.test_reverse_order_and_case_follow_recipient_not_operator
+              tests.test_windows.WindowsTests.test_deletion_revocation_and_host_or_sid_mismatch
+          - name: Windows channel and group selection
+            tests: tests.test_windows.WindowsTests.test_other_groups_providers_and_channels_are_ignored
+          - name: XML encodings and invalid documents
+            tests: >-
+              tests.test_windows.WindowsTests.test_clear_single_event_encodings_and_operator_fallback
+              tests.test_windows.WindowsTests.test_invalid_xml_and_declarations
+          - name: Windows record number reuse
+            tests: tests.test_windows.WindowsTests.test_event_ordinals_and_record_reuse
+          - name: Admin membership removal
+            tests: tests.test_windows.WindowsTests.test_grant_followup_is_scoped_and_preserves_uncertainty
+          - name: Monitor late arrivals and shutdown
+            tests: tests.test_live.MonitorTests.test_growing_file_late_arrival_and_clean_shutdown
+          - name: Monitor partial UTF-8 writes
+            tests: tests.test_live.MonitorTests.test_partial_utf8_and_unterminated_record_wait_for_newline
+          - name: Monitor Windows evidence
+            tests: tests.test_live.MonitorTests.test_windows_snapshot_uses_source_context
+          - name: Monitor snapshot integrity
+            tests: >-
+              tests.test_live.MonitorTests.test_failed_read_never_replaces_a_good_snapshot
+              tests.test_live.MonitorTests.test_limits_and_failed_replacement
+          - name: Monitor path and interval validation
+            tests: tests.test_live.MonitorTests.test_output_alias_and_invalid_intervals
+          - name: Windows reader errors and platform checks
+            tests: tests.test_winlog.ReaderTests
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Run unit and CLI tests
-        run: python3 -m unittest discover -v
-      - name: Reproduce the sample reports and replay
+      - name: Run selected cases
+        env:
+          TESTS: ${{ matrix.tests }}
         run: |
-          python3 -m signaldesk
-          python3 -m signaldesk samples/windows.xml --out reports/windows
-          cmp reports/report.html demo/shift.html
-          cmp reports/windows/report.html demo/windows.html
-          python3 tools/build_replay.py
-          git diff --exit-code -- demo/replay.html
-      - name: Check filters and evidence in Chrome
-        run: python3 -m tests.browser_smoke
+          read -r -a cases <<< "$TESTS"
+          python3 -m unittest -v "${cases[@]}"
 
-  windows:
-    runs-on: windows-latest
-    timeout-minutes: 5
+  compatibility:
+    name: Full suite on ${{ matrix.os }} with Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            python: '3.10'
+          - os: windows-latest
+            python: '3.12'
+          - os: macos-latest
+            python: '3.14'
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - uses: actions/setup-python@v6
         with:
-          python-version: '3.12'
-      - name: Test PowerShell collection with synthetic events
-        run: python -m unittest tests.test_winlog tests.test_live -v
+          python-version: ${{ matrix.python }}
+      - name: Discover every test, including PowerShell cases on Windows
+        run: python -m unittest discover -v
+
+  reproduce:
+    name: Rebuild ${{ matrix.demo }} demo
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        demo: [shift, windows, replay]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Compare generated HTML with the published sample
+        env:
+          DEMO: ${{ matrix.demo }}
+        run: |
+          case "$DEMO" in
+            shift) python3 -m signaldesk ;;
+            windows) python3 -m signaldesk samples/windows.xml ;;
+            replay) python3 tools/build_replay.py ;;
+            *) exit 1 ;;
+          esac
+          if [ "$DEMO" = replay ]; then
+            git diff --exit-code -- demo/replay.html
+          else
+            cmp reports/report.html "demo/$DEMO.html"
+          fi
+
+  browser:
+    name: Chrome · ${{ matrix.view }} controls
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        view: [shift, windows, live, replay]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Exercise the dashboard in headless Chrome
+        run: python3 -m tests.browser_smoke ${{ matrix.view }}
