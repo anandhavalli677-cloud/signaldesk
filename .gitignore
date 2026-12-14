@@ -16,3 +16,6 @@ report.json
 *.xml
 !samples/windows.xml
 *.evtx
+
+live.html
+live.json

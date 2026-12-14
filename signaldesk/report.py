@@ -11,6 +11,8 @@ def render_html(report: dict) -> str:
     template = (ASSETS / "template.html").read_text(encoding="utf-8")
     styles = (ASSETS / "style.css").read_text(encoding="utf-8")
     script = (ASSETS / "app.js").read_text(encoding="utf-8")
+    if "monitor" in report:
+        script += "\n" + (ASSETS / "monitor.js").read_text(encoding="utf-8")
     payload = json.dumps(report, separators=(",", ":")).replace("<", r"\u003c")
     return (template.replace("/* STYLE */", styles)
             .replace("/* APP */", script)
